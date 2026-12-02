@@ -26,6 +26,7 @@ venv/
 htmlcov/
 
 # Node / frontend
+docs/tools/.tmp/
 node_modules/
 dist/
 build/
@@ -42,3 +43,9 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Local developer tools (Python, caches) kept on D:
+.dev/
+
+# Local databases
+*.sqlite3

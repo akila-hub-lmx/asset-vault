@@ -250,6 +250,13 @@ a.kpi:hover{border-color:var(--acc)}
   .frow > div.nowrap{grid-column:1/-1}
 }
 @media (prefers-reduced-motion:reduce){#toast{transition:none}}
+[hidden]{display:none!important}
+.fs{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0;display:flex;flex-direction:column;gap:8px;min-width:0}
+.fs legend{font-size:13px;color:var(--fg-2);padding:0 4px}
+.ckrow{display:flex;flex-wrap:wrap;gap:6px 16px}
+.tsub{display:block;font-size:12px;color:var(--fg-3)}
+.qr-row{display:flex;gap:14px;align-items:center}
+.qr{width:104px;height:104px;flex:none;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px}
 </style>
 </head>
 <body>
@@ -279,21 +286,23 @@ function seed(){return withScreens({
  f:{q:'',owner:'',client:'',cat:''},cf:{},atab:'wait',rtab:'register',rc:'',gtab:'register',mtab:'categories',btpl:'portal',btab:'form',
  review:{name:'Q4 2026 access review',start:'2026-11-15',due:'2026-12-31',marks:{'l2|arun':{keep:true,by:'ravi',at:'2026-11-26'},'l3|meena':{keep:true,by:'priya',at:'2026-11-26'},'l9|arun':{keep:true,by:'ravi',at:'2026-11-27'}}},
  people:{
-  arun:{name:'Arun',title:'Support team',teams:['support'],active:true},
-  vijay:{name:'Vijay',title:'Support team',teams:['support'],active:true},
-  sanjay:{name:'Sanjay',title:'Support team',teams:['support'],active:false,leftOn:'2026-11-20'},
-  meena:{name:'Meena',title:'Implementation team',teams:['impl'],active:true},
-  karthik:{name:'Karthik',title:'Developer',teams:['dev'],active:true,github:'karthik-co'},
-  nisha:{name:'Nisha',title:'Developer',teams:['dev'],active:true,github:'nisha-co'},
-  ravi:{name:'Ravi',title:'Custodian · project lead',teams:[],active:true,github:'ravi-co'},
-  priya:{name:'Priya',title:'Custodian',teams:[],active:true},
-  deepak:{name:'Deepak',title:'Custodian',teams:[],active:true},
-  lakshmi:{name:'Lakshmi',title:'ISO manager',teams:[],active:true},
-  mohan:{name:'Mohan',title:'Director · Management',teams:[],active:true},
-  suresh:{name:'Suresh',title:'Vault admin',teams:[],active:true}
+  arun:{name:'Arun',title:'Support team',role:'member',teams:['support'],active:true},
+  vijay:{name:'Vijay',title:'Support team',role:'member',teams:['support'],active:true},
+  sanjay:{name:'Sanjay',title:'Support team',role:'member',teams:['support'],active:false,leftOn:'2026-11-20'},
+  meena:{name:'Meena',title:'Implementation team',role:'member',teams:['impl'],active:true},
+  karthik:{name:'Karthik',title:'Developer',role:'member',teams:['dev'],active:true,github:'karthik-co'},
+  nisha:{name:'Nisha',title:'Developer',role:'member',teams:['dev'],active:true,github:'nisha-co'},
+  ravi:{name:'Ravi',title:'Custodian · project lead',role:'custodian',teams:[],active:true,github:'ravi-co'},
+  priya:{name:'Priya',title:'Custodian',role:'custodian',teams:[],active:true},
+  deepak:{name:'Deepak',title:'Custodian',role:'custodian',teams:[],active:true},
+  lakshmi:{name:'Lakshmi',title:'ISO manager',role:'iso',teams:[],active:true},
+  mohan:{name:'Mohan',title:'Director · Management',role:'mgmt',teams:[],active:true},
+  suresh:{name:'Suresh',title:'Vault admin',role:'admin',teams:[],active:true}
  },
  nda:{ravi:'2026-10-12',priya:'2026-10-12',deepak:'2026-10-14'},
  clients:{cA:'Aurum Jewellers',cB:'Kanak Gold',cC:'Navratna Retail',cD:'Silverline Jewels'},
+ cmeta:{cA:{code:'LMX-C001',status:'active',updated:'2026-11-15',src:'Import'},cB:{code:'LMX-C002',status:'active',updated:'2026-11-15',src:'Import'},cC:{code:'LMX-C003',status:'active',updated:'2026-11-15',src:'Import'},cD:{code:'LMX-C004',status:'active',updated:'2026-11-15',src:'Import'}},
+ imports:[{at:'15 Nov 2026, 11:05',by:'Suresh',file:'pm-clients-15-11-2026.csv',added:4,updated:0,same:0,errors:0}],imp:null,
  committees:[
   {id:'c1',name:'Client portals committee',members:['ravi','priya'],scope:'All client assets'},
   {id:'c2',name:'Logimax infra committee',members:['priya','deepak'],scope:'All Logimax assets'},
@@ -445,7 +454,12 @@ const fmt=s=>s?new Date(s+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric
 function nowStr(){const n=new Date();return '28 Nov 2026, '+String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');}
 const P=id=>S.people[id];
 const name=id=>P(id)?P(id).name:(id||'—');
-const role=(p)=>PERSONAS[p||S.me];
+const role=(p)=>{const id=p||S.me;return (S.people[id]&&S.people[id].role)||PERSONAS[id]||'member';};
+const ROLE_HINT={member:'Sees only the assets where a custodian has given them a login.',custodian:'Reveals every login of their committees\' assets, adds assets, and gives access (ISO approves).',iso:'Final approval on every grant and removal, and all reports. Never reveals a password.',mgmt:'Read-only overview and the board report. Never reveals a password.',admin:'Users, masters and settings. No password access unless a custodian also gives them a login.'};
+const clientIds=all=>Object.keys(S.clients).filter(c=>all||S.cmeta[c].status==='active');
+const inScope=(p,a)=>{const s=S.people[p]&&S.people[p].scope;if(!s)return true;if(s.cats!=='all'&&!s.cats.includes(a.tpl))return false;return a.owner==='logimax'?!!s.logimax:(s.clients==='all'||s.clients.includes(a.client));};
+function scopeText(s){if(!s)return 'No limit: whatever custodians give';const c=s.clients==='all'?'All clients':s.clients.length?s.clients.map(x=>S.clients[x]).join(', '):'No clients';return c+(s.logimax?' + Logimax assets':'')+' · '+(s.cats==='all'?'all categories':s.cats.map(x=>tplById(x).name).join(', '));}
+function statusChip(p){return !p.active?chip('Left '+fmt(p.leftOn),''):p.status==='invited'?chip('Invite sent · 2FA not set up','warn'):chip('Active','good');}
 const asset=id=>S.assets.find(a=>a.id===id);
 const tplById=id=>S.tpl.find(t=>t.id===id);
 const tplOf=a=>tplById(a.tpl);
@@ -545,7 +559,7 @@ const menuCats=()=>S.tpl.filter(t=>t.active&&t.screen.menu).sort((a,b)=>a.screen
 
 function demoBar(){return `<div class="demo"><span class="demo-tag">Prototype · sample data</span>
  <a class="btn sm" href="#guide">Guide · all screens</a>
- <label for="persona">Viewing as</label><select id="persona" class="in" data-change="persona">${Object.keys(PERSONAS).map(k=>`<option value="${k}" ${k===S.me?'selected':''}>${ROLE_LABEL[PERSONAS[k]]} · ${esc(name(k))} (${esc(P(k).title)})</option>`).join('')}</select>
+ <label for="persona">Viewing as</label><select id="persona" class="in" data-change="persona">${Object.keys(S.people).filter(k=>PERSONAS[k]||(S.people[k].created&&S.people[k].active)).map(k=>`<option value="${k}" ${k===S.me?'selected':''}>${ROLE_LABEL[role(k)]} · ${esc(name(k))} (${esc(P(k).title)})</option>`).join('')}</select>
  <label class="tog" for="vpn"><input type="checkbox" id="vpn" data-change="vpn" ${S.onVpn?'checked':''}> On company VPN</label>
  <button class="btn sm ghost" data-act="reset">Reset demo</button></div>`;}
 
@@ -562,7 +576,7 @@ function navHTML(cur,arg){const g=navGroup(cur);
  <div class="who"><b>${esc(name(S.me))}</b><span>${ROLE_LABEL[role()]}</span><button data-act="signout">Sign out</button></div></aside>`;}
 
 function loginView(){const blocked=!S.onVpn&&!S.set.vpnExempt.includes(S.me);
- return `<div class="login"><div class="lcard"><div class="brand"><span class="logo">${LOCK}</span>Asset Vault</div>${S.lstep===2?
+ return `<div class="login"><div class="lcard"><div class="brand"><span class="logo">${LOCK}</span>Asset Vault</div>${S.lstep==='setup'?setupForm():S.lstep===2?
  `<form class="form" data-form="otp"><h1>Two-step check</h1><p class="sub">Enter the 6-digit code from your authenticator app.</p><label class="fld" for="otp"><span>Code</span><input class="in" id="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label><p class="hint">Demo: any 6 digits.</p><button class="btn pri wide">Verify</button></form>`:
  `<form class="form" data-form="login"><h1>Sign in</h1><p class="sub">Separate from PM and TS. Your Vault password unlocks your keys in this browser and never goes to the server.</p>
  ${blocked?'<p class="note bad">Connect to the company VPN to use the Vault.</p>':''}${!S.onVpn&&!blocked?'<p class="note warn">You are outside the VPN. You are on the exception list, so the Vault admins will be alerted.</p>':''}
@@ -570,6 +584,19 @@ function loginView(){const blocked=!S.onVpn&&!S.set.vpnExempt.includes(S.me);
  <label class="fld" for="pw"><span>Vault password</span><input class="in" id="pw" type="password" value="demo-password" autocomplete="current-password"></label>
  <button class="btn pri wide" ${blocked?'disabled':''}>Continue</button>
  <p class="hint">Forgot your Vault password? A Vault admin starts recovery, and 2 of the 3 key holders approve it.</p></form>`}</div></div>`;}
+
+function fakeQR(){let s=7,b='';const r=()=>(s=(s*9301+49297)%233280)/233280;
+ const fin=(x,y)=>`<rect x="${x}" y="${y}" width="7" height="7" fill="#000"/><rect x="${x+1}" y="${y+1}" width="5" height="5" fill="#fff"/><rect x="${x+2}" y="${y+2}" width="3" height="3" fill="#000"/>`;
+ for(let y=0;y<25;y++)for(let x=0;x<25;x++){if((x<8&&y<8)||(x>16&&y<8)||(x<8&&y>16))continue;if(r()>.52)b+=`<rect x="${x}" y="${y}" width="1" height="1"/>`;}
+ return `<svg class="qr" viewBox="0 0 25 25" role="img" aria-label="QR code for the authenticator app (demo)" shape-rendering="crispEdges">${b}${fin(0,0)}${fin(18,0)}${fin(0,18)}</svg>`;}
+function setupForm(){const p=P(S.me);
+ return `<form class="form" data-form="setup"><h1>Set up your Vault login</h1><p class="sub">First sign-in for ${esc(p.name)}. Both steps are required, and 2FA can't be skipped.</p>
+ <label class="fld" for="np"><span>New Vault password</span><input class="in" id="np" type="password" autocomplete="new-password"></label>
+ <label class="fld" for="np2"><span>Type it again</span><input class="in" id="np2" type="password" autocomplete="new-password"></label>
+ <p class="hint">At least 12 characters, without your username. It unlocks your keys in this browser and never goes to the server.</p>
+ <div class="qr-row">${fakeQR()}<div><b>Scan with an authenticator app</b><p class="hint">Google Authenticator, Microsoft Authenticator or similar. Can't scan? Type this key: <code class="mono">JBSW Y3DP EHPK 3PXP</code></p></div></div>
+ <label class="fld" for="otp"><span>6-digit code from the app</span><input class="in" id="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>
+ <p class="hint">Demo: any 6 digits.</p><button class="btn pri wide">Finish setup</button></form>`;}
 
 function vpnBlocked(){return head('Connect to the VPN','')+`<div class="card"><p class="note bad">The Vault only opens through the company VPN. ${esc(name(S.me))} is not on the exception list.</p><p class="hint">Exceptions are set in Settings → Working outside the VPN (up to 2 people).</p></div>`;}
 
@@ -789,18 +816,28 @@ function peopleView(){const rl=role();
   const held=S.assets.reduce((n,a)=>n+a.logins.filter(l=>activeHold(id,l)).length,0);
   const gh=S.gh.reg.filter(r=>r.dev===id&&ghStatus(r)==='active').length;
   const ot=S.tasks.filter(t=>t.person===id&&t.status==='open').length;
-  return `<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.title)}</td><td class="r">${held}</td><td class="r">${gh}</td><td>${p.active?chip('Active','good'):chip('Left '+fmt(p.leftOn),'')} ${ot?chip(ot+' exit tasks open','warn'):''}</td>
-  <td class="r nowrap"><a class="btn sm" href="#person-${id}">Open</a>${rl==='admin'&&p.active&&!PERSONAS[id]?` <button class="btn sm dng" data-act="leave" data-u="${id}">Mark inactive</button>`:''}</td></tr>`;}).join('');
- return head('People & leavers',rl==='admin'?'Marking someone inactive removes Vault access at once and lists only the logins they held.':'Who holds what, and what is left to close when someone leaves.')+
-  `<section class="card flush"><div class="tw"><table><thead><tr><th>Person</th><th>Role</th><th class="r">Logins</th><th class="r">GitHub projects</th><th>Status</th><th class="r">Actions</th></tr></thead><tbody>${rows}</tbody></table></div></section>
+  const grp=[...(p.teams||[]).map(t=>S.teams.find(x=>x.id===t).name),...S.committees.filter(c=>c.members.includes(id)).map(c=>c.name)].join(', ');
+  return `<tr><td><b>${esc(p.name)}</b><span class="tsub">${esc(p.title)}</span></td><td>${esc(ROLE_LABEL[role(id)])}</td><td>${grp?esc(grp):'<span class="muted">—</span>'}</td><td class="r">${held}</td><td class="r">${gh}</td><td>${statusChip(p)} ${ot?chip(ot+' exit tasks open','warn'):''}</td>
+  <td class="r nowrap"><a class="btn sm" href="#person-${id}">Open</a>${rl==='admin'&&p.active?` <button class="btn sm" data-act="edituser" data-u="${id}">Edit</button>`:''}${rl==='admin'&&p.active&&!PERSONAS[id]?` <button class="btn sm dng" data-act="leave" data-u="${id}">Mark inactive</button>`:''}</td></tr>`;}).join('');
+ return head('People & leavers',rl==='admin'?'Add Vault users, set their role and scope, and mark leavers inactive. Marking someone inactive removes Vault access at once and lists only the logins they held.':'Who holds what, and what is left to close when someone leaves.',rl==='admin'?'<button class="btn pri" data-act="adduser">+ Add user</button>':'')+
+  `<section class="card flush"><div class="tw"><table><thead><tr><th>Person</th><th>Role</th><th>Teams / committees</th><th class="r">Logins</th><th class="r">GitHub projects</th><th>Status</th><th class="r">Actions</th></tr></thead><tbody>${rows}</tbody></table></div></section>
   ${rl!=='admin'?'<p class="hint">Switch "Viewing as" to Suresh (Vault admin) to mark Vijay inactive and walk through the leaver flow.</p>':''}`;}
 
 function personView(id){const p=S.people[id];if(!p)return noAccess();const rl=role();
  let h=`<nav class="crumb" aria-label="Breadcrumb"><a href="#people">People & leavers</a> / ${esc(p.name)}</nav>`;
- h+=head(esc(p.name),esc(p.title)+(p.active?'':' · left on '+fmt(p.leftOn)),p.active?chip('Active','good'):chip('Inactive',''));
+ h+=head(esc(p.name),esc(p.title)+(p.active?'':' · left on '+fmt(p.leftOn)),statusChip(p));
  const held=[];S.assets.forEach(a=>a.logins.forEach(l=>{const x=activeHold(id,l);if(x)held.push({a,l,x});}));
  const ghs=S.gh.reg.filter(r=>r.dev===id);
  if(p.active){
+  const r=role(id),scoped=r==='member'||r==='custodian';
+  const cs=S.committees.filter(c=>c.members.includes(id));
+  const acts=[rl==='admin'?`<button class="btn sm" data-act="edituser" data-u="${id}">Edit role and scope</button>`:'',p.status==='invited'?`<button class="btn sm" data-act="firstlogin" data-u="${id}">Open first sign-in (demo)</button>`:'',rl==='custodian'&&scoped&&id!==S.me?`<button class="btn sm pri" data-act="giveaccess" data-u="${id}">Give login access</button>`:''].filter(Boolean).join('');
+  h+=card('Role and scope',`<dl class="dl"><div><dt>Role</dt><dd>${esc(ROLE_LABEL[r])}</dd></div><div><dt>Username</dt><dd class="mono">${esc(id)}</dd></div>${p.email?`<div><dt>Company email</dt><dd>${esc(p.email)}</dd></div>`:''}
+   ${(p.teams||[]).length?`<div><dt>Teams</dt><dd>${esc(p.teams.map(t=>S.teams.find(x=>x.id===t).name).join(', '))}</dd></div>`:''}${cs.length?`<div><dt>Committees</dt><dd>${esc(cs.map(c=>c.name).join(', '))}${S.nda[id]?'':' '+chip('NDA not recorded','warn')}</dd></div>`:''}
+   ${scoped?`<div><dt>Scope</dt><dd>${esc(scopeText(p.scope))}</dd></div>`:''}<div><dt>2FA</dt><dd>${p.status==='invited'?chip('Not set up yet','warn'):chip(p.mfaOn?'Set up '+fmt(p.mfaOn):'On','good')}</dd></div>${p.until?`<div><dt>Account ends</dt><dd>${fmt(p.until)}</dd></div>`:''}</dl>
+   ${acts?`<div class="acts">${acts}</div>`:''}${p.status==='invited'?'<p class="hint">Invite sent. The person must set a Vault password and set up 2FA at first sign-in before they can do anything.</p>':''}`);
+  const pend=S.approvals.filter(x=>x.kind==='access'&&x.who===id&&open(x));
+  if(pend.length)h+=card('Waiting for approval',list(pend.map(x=>`<div class="li"><span><b>${esc(apTitle(x))}</b><small>Until ${fmt(x.until)} · with ${esc(STAGE_LABEL[x.stage])}</small></span>${chip('Pending','warn')}</div>`)),pend.length);
   h+=card('Logins this person can reveal',held.length?`<div class="tw"><table><thead><tr><th>Asset</th><th>Login</th><th>Until</th><th>Approved by</th></tr></thead><tbody>${held.map(e=>`<tr><td>${esc(assetTitle(e.a))}</td><td>${esc(loginLabel(e.l))}</td><td>${fmt(e.x.until)}</td><td>${esc(name(e.x.by))} · ISO ${esc(name(e.x.iso))}</td></tr>`).join('')}</tbody></table></div>`:empty('None.'),held.length);
   h+=card('GitHub projects',ghs.length?list(ghs.map(r=>`<div class="li"><span><b>${esc(projName(r.project))}</b><small>${fmt(r.from)} to ${fmt(r.until)}</small></span>${ghStatus(r)==='active'?chip('Active','good'):chip('Ended')}</div>`)):empty('No GitHub access.'));
   if(rl==='admin'&&!PERSONAS[id])h+=`<div><button class="btn dng" data-act="leave" data-u="${id}">Mark ${esc(p.name)} inactive</button></div>`;
@@ -882,7 +919,7 @@ function githubView(){const me=S.me,rl=role(),dev=(P(me).teams||[]).includes('de
 
 /* ---------- dynamic form ---------- */
 function emptyDraft(t){const rows={};t.sections.filter(s=>s.repeat).forEach(s=>{rows[s.id]=s.login&&t.defaults?t.defaults.map(d=>({role:d.label,_team:d.team,_priv:!!d.priv})):[{}];});return{tpl:t.id,values:{},rows};}
-function newDraft(){const t=tplById('portal');return Object.assign({owner:'client',client:'cA',name:''},emptyDraft(t));}
+function newDraft(){const t=tplById('portal');return Object.assign({owner:'client',client:clientIds()[0],name:''},emptyDraft(t));}
 function draftFrom(a){const t=tplOf(a);const rows=JSON.parse(JSON.stringify(a.rows||{}));
  const ls=t.sections.find(s=>s.login);if(ls)rows[ls.id]=a.logins.map(l=>Object.assign({_lid:l.id,_priv:l.priv},l.vals));
  t.sections.filter(s=>s.repeat&&!rows[s.id]).forEach(s=>rows[s.id]=[]);
@@ -921,19 +958,61 @@ function assetFormView(editId){
  head(editId?'Edit asset':'Add asset','The form comes from the category template in Masters. Fields marked with a lock are encrypted in your browser before saving.')+
  `<section class="card"><div class="fgrid">
   <label class="fld" for="d-owner"><span>Owner</span><select class="in" id="d-owner" data-change="downer" ${editId?'disabled':''}><option value="client" ${d.owner==='client'?'selected':''}>Client</option><option value="logimax" ${d.owner==='logimax'?'selected':''}>Logimax</option></select></label>
-  ${d.owner==='client'?`<label class="fld" for="d-client"><span>Client</span><select class="in" id="d-client" data-change="dclient" ${editId?'disabled':''}>${Object.keys(S.clients).map(c=>`<option value="${c}" ${d.client===c?'selected':''}>${esc(S.clients[c])}</option>`).join('')}</select></label>`:''}
+  ${d.owner==='client'?`<label class="fld" for="d-client"><span>Client</span><select class="in" id="d-client" data-change="dclient" ${editId?'disabled':''}>${Object.keys(S.clients).filter(c=>S.cmeta[c].status==='active'||c===d.client).map(c=>`<option value="${c}" ${d.client===c?'selected':''}>${esc(S.clients[c])}</option>`).join('')}</select></label>`:''}
   <label class="fld" for="d-tpl"><span>Category</span><select class="in" id="d-tpl" data-change="dtpl" ${editId?'disabled':''}>${cats.map(x=>`<option value="${x.id}" ${d.tpl===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
   <label class="fld" for="d-name"><span>Asset name *</span><input class="in" id="d-name" data-input="dname" value="${esc(d.name)}" placeholder="e.g. Admin portal"></label></div>
-  <p class="hint">Looked after by ${esc((d.owner==='logimax'?S.committees[1]:S.committees[0]).name)}. A client list is read from PM; nothing is typed twice.</p></section>`+
+  <p class="hint">Looked after by ${esc((d.owner==='logimax'?S.committees[1]:S.committees[0]).name)}. Clients come from Masters → Clients (imported from PM's client list), so nothing is typed twice.</p></section>`+
  formSections(t,d,false)+
  `<div class="acts"><button class="btn pri" data-act="saveasset">${editId?'Save changes':'Save asset'}</button><a class="btn" href="${editId?'#asset-'+editId:'#assets'}" data-act="canceldraft">Cancel</a><span class="hint" id="form-err"></span></div>`;}
 
 /* ---------- masters ---------- */
 function mastersView(){if(role()!=='admin')return noAccess();
- const tabs=[['categories','Categories'],['builder','Template builder'],['committees','Committees'],['teams','Teams'],['options','Option lists']];
+ const tabs=[['clients','Clients'],['categories','Categories'],['builder','Template builder'],['committees','Committees'],['teams','Teams'],['options','Option lists']];
  let body;
- if(S.mtab==='categories')body=catTable();else if(S.mtab==='builder')body=builder();else if(S.mtab==='committees')body=committeesEd();else if(S.mtab==='teams')body=teamsEd();else body=optionsEd();
- return head('Masters','Categories, their forms, their menu pages, committees and teams are all set here. Nothing is hard-coded.')+tabsHTML(tabs,S.mtab,'mtab')+body;}
+ if(S.mtab==='clients')body=clientsEd();else if(S.mtab==='categories')body=catTable();else if(S.mtab==='builder')body=builder();else if(S.mtab==='committees')body=committeesEd();else if(S.mtab==='teams')body=teamsEd();else body=optionsEd();
+ return head('Masters','Clients, categories, their forms, their menu pages, committees and teams are all set here. Nothing is hard-coded.')+tabsHTML(tabs,S.mtab,'mtab')+body;}
+function clientsEd(){if(S.imp)return importPreview(S.imp);const ids=Object.keys(S.clients);
+ return `<div class="acts"><button class="btn pri" data-act="impopen">Import clients</button><button class="btn" data-act="impcsv">Download template</button></div>
+ <p class="note acc">PM sync is not connected yet, so clients come in by file import. Rows are matched on the PM client code, so the PM sync later updates these same clients instead of adding them again. Import never deletes a client; set its status to Inactive instead.</p>
+ <section class="card flush"><div class="tw"><table><thead><tr><th>PM client code</th><th>Client</th><th>Status</th><th class="r">Assets</th><th>Last updated</th><th class="r"></th></tr></thead><tbody>${ids.map(c=>{const m=S.cmeta[c],n=S.assets.filter(a=>a.client===c).length;
+  return `<tr><td class="mono">${esc(m.code)}</td><td><b>${esc(S.clients[c])}</b></td><td>${m.status==='active'?chip('Active','good'):chip('Inactive','')}</td><td class="r">${n}</td><td>${fmt(m.updated)} · ${esc(m.src)}</td><td class="r">${n?`<button class="btn sm" data-act="clientassets" data-c="${c}">View assets</button>`:''}</td></tr>`;}).join('')}</tbody></table></div></section>
+ ${card('Import history',`<div class="tw"><table><thead><tr><th>When</th><th>By</th><th>File</th><th class="r">New</th><th class="r">Updated</th><th class="r">No change</th><th class="r">Skipped</th></tr></thead><tbody>${S.imports.map(x=>`<tr><td>${esc(x.at)}</td><td>${esc(x.by)}</td><td class="mono">${esc(x.file)}</td><td class="r">${x.added}</td><td class="r">${x.updated}</td><td class="r">${x.same}</td><td class="r">${x.errors}</td></tr>`).join('')}</tbody></table></div>`,S.imports.length)}`;}
+function csvRows(text){const out=[];let row=[],cell='',q=false;text=String(text).replace(/^﻿/,'');
+ for(let i=0;i<text.length;i++){const ch=text[i];
+  if(q){if(ch==='"'){if(text[i+1]==='"'){cell+='"';i++;}else q=false;}else cell+=ch;}
+  else if(ch==='"')q=true;else if(ch===','){row.push(cell);cell='';}
+  else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(cell);out.push(row);row=[];cell='';}
+  else cell+=ch;}
+ if(cell||row.length){row.push(cell);out.push(row);}
+ return out.filter(r=>r.some(c=>c.trim()));}
+function parseClients(text){const rows=csvRows(text);if(!rows.length)return{err:'The file is empty.'};
+ const hdr=rows[0].map(h=>h.trim().toLowerCase().replace(/[^a-z]/g,''));
+ const ci=hdr.findIndex(h=>['clientcode','code','pmclientcode','clientid'].includes(h)),ni=hdr.findIndex(h=>['clientname','name','client'].includes(h)),si=hdr.indexOf('status');
+ if(ci<0||ni<0)return{err:'The first row must hold the column names: client_code, client_name, status.'};
+ if(rows.length>5001)return{err:'Up to 5,000 rows per file.'};
+ const byCode={},byName={};Object.keys(S.clients).forEach(id=>{byCode[S.cmeta[id].code.toLowerCase()]=id;byName[S.clients[id].toLowerCase()]=id;});
+ const seen={},newNames={},out=[];
+ rows.slice(1).forEach((r,i)=>{const code=(r[ci]||'').trim(),nm=(r[ni]||'').trim().replace(/\s+/g,' '),st=si<0?'active':((r[si]||'').trim().toLowerCase()||'active');
+  const x={line:i+2,code,name:nm,status:st},k=code.toLowerCase(),nk=nm.toLowerCase();
+  if(!code)x.err='No client code';else if(!nm)x.err='No client name';else if(code.length>30||nm.length>120)x.err='Code or name too long';
+  else if(!['active','inactive'].includes(st))x.err='Status must be Active or Inactive';
+  else if(seen[k])x.err='Code repeated in this file (line '+seen[k]+')';
+  else{seen[k]=x.line;const id=byCode[k],other=byName[nk];
+   if(other&&other!==id)x.err='Name already used by '+S.cmeta[other].code;
+   else if(newNames[nk]&&!id)x.err='Name repeated in this file (line '+newNames[nk]+')';
+   else if(!id){x.act='new';newNames[nk]=x.line;}
+   else{const ch=[];if(S.clients[id]!==nm)ch.push('Name: '+S.clients[id]+' → '+nm);const cp=s=>s.charAt(0).toUpperCase()+s.slice(1);if(S.cmeta[id].status!==st)ch.push('Status: '+cp(S.cmeta[id].status)+' → '+cp(st));x.id=id;x.act=ch.length?'update':'same';x.ch=ch;}}
+  out.push(x);});
+ if(!out.length)return{err:'There are no rows under the column names.'};
+ return{rows:out};}
+function importPreview(imp){const n=k=>imp.rows.filter(r=>k==='err'?r.err:!r.err&&r.act===k).length;const go_=n('new')+n('update');
+ const missing=Object.keys(S.clients).filter(id=>!imp.rows.some(r=>r.id===id)).length;
+ const lab={new:chip('New','good'),update:chip('Update','acc'),same:chip('No change','')};const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+ return card('Check before importing · '+esc(imp.file),`<div class="chips">${chip(n('new')+' new','good')}${chip(n('update')+' to update','acc')}${chip(n('same')+' no change')}${chip(n('err')+' skipped','bad')}</div>
+ ${missing?`<p class="hint">${missing} existing client${missing>1?'s are':' is'} not in this file and stay${missing>1?'':'s'} as ${missing>1?'they are':'it is'}. Import never deletes.</p>`:''}
+ <div class="tw"><table><thead><tr><th class="r">Line</th><th>PM client code</th><th>Client</th><th>Status</th><th>Result</th></tr></thead><tbody>${imp.rows.map(r=>`<tr><td class="r muted">${r.line}</td><td class="mono">${r.code?esc(r.code):'—'}</td><td>${r.name?esc(r.name):'—'}</td><td>${esc(cap(r.status))}</td><td>${r.err?chip('Skipped','bad')+' <span class="muted">'+esc(r.err)+'</span>':lab[r.act]+(r.ch&&r.ch.length?' <span class="muted">'+esc(r.ch.join(' · '))+'</span>':'')}</td></tr>`).join('')}</tbody></table></div>
+ <div class="acts"><button class="btn pri" data-act="impgo" ${go_?'':'disabled'}>Import ${go_} row${go_===1?'':'s'}</button><button class="btn" data-act="impcancel">Cancel</button></div>
+ <p class="hint">Nothing is saved until you press Import. Fix the skipped rows in the file and import it again; rows already imported come back as No change.</p>`);}
 function catTable(){return `<div class="acts"><button class="btn pri" data-act="addcat">+ Add category</button></div>
  <section class="card flush"><div class="tw"><table><thead><tr><th>Category</th><th>Menu page</th><th>Owner</th><th>Access type</th><th class="r">Sections</th><th class="r">Fields</th><th class="r">Assets</th><th>Status</th><th class="r">Actions</th></tr></thead><tbody>${S.tpl.map(t=>`<tr><td><b>${esc(t.name)}</b>${t.productApi?' '+chip('Product API','acc'):''}</td><td>${t.screen.menu?esc(t.screen.label)+` <span class="muted">#${t.screen.order}</span>`:'<span class="muted">Not in menu</span>'}</td><td>${t.owner==='both'?'Logimax or client':t.owner==='logimax'?'Logimax':'Client'}</td><td>${esc(t.access)}</td><td class="r">${t.sections.length}</td><td class="r">${t.sections.reduce((n,s)=>n+s.fields.filter(f=>!f.off).length,0)}</td><td class="r">${S.assets.filter(a=>a.tpl===t.id).length}</td><td>${t.active?chip('Active','good'):chip('Switched off')}</td>
  <td class="r nowrap"><button class="btn sm" data-act="edittpl" data-id="${t.id}">Edit form</button> <button class="btn sm" data-act="edittpl" data-id="${t.id}" data-b="screen">Set up screen</button><button class="btn sm ghost" data-act="toggletpl" data-id="${t.id}">${t.active?'Switch off':'Switch on'}</button></td></tr>`).join('')}</tbody></table></div></section>`;}
@@ -1047,6 +1126,10 @@ function guideView(){
   ['GitHub: daily check','Approved register vs real GitHub teams.',J('lakshmi','github','Open','','gtab=check')],
   ['People & leavers','Suresh marks Vijay inactive.',J('suresh','people')],
   ['Leaver flow','Sanjay left: one-click change + manual checklist.',J('ravi','person-sanjay')],
+  ['Masters: clients + import','Client list with PM client codes; import a CSV, check every row, then import.',J('suresh','masters','Open','','mtab=clients')],
+  ['People: add user','Role, teams or committees, scope, invite. 2FA is set up at first sign-in.',J('suresh','people')],
+  ['First sign-in: password + 2FA','A new user sets a Vault password and scans the QR code. Add a user first, then open their page.',J('suresh','people')],
+  ['Give login access to a person','Ravi opens a person and gives a login inside their scope; ISO approves.',J('ravi','person-arun')],
   ['Masters: categories','Every category, its owner type and access type.',J('suresh','masters','Open','','mtab=categories')],
   ['Masters: template builder (form)','Sections and fields, live preview of the form.',J('suresh','masters','Open','','mtab=builder;btab=form;btpl=portal')],
   ['Masters: category screen setup','Menu name, columns, filters, grouping, live preview.',J('suresh','masters','Open','','mtab=builder;btab=screen;btpl=server')],
@@ -1061,6 +1144,15 @@ function guideView(){
   ['Ravi changes those passwords in one click','Product API for our portals, checklist for others.',J('ravi','people')],
   ['Lakshmi checks the evidence','Grants & removals, manual removals, reveal log.',J('lakshmi','reports','Open','','rtab=grants')],
   ['Mohan sees the overview','Escalations and compliance, no passwords.',J('mohan','dashboard')]];
+ const setup=[
+  ['Suresh imports the client list','Masters → Clients → Import clients → Fill in sample rows → Check the file → Import.',J('suresh','masters','Open','','mtab=clients')],
+  ['Suresh adds a user','People & leavers → + Add user. Pick the role, team, and scope (for example one new client).',J('suresh','people')],
+  ['Suresh checks the masters','Categories and their forms, committees, teams, option lists.',J('suresh','masters','Open','','mtab=categories')],
+  ['The new user signs in the first time','On the new user\'s page press "Open first sign-in": set a password, scan the 2FA QR code.',J('suresh','people')],
+  ['Ravi adds an asset for the new client','+ Add asset → Owner: Client → pick the imported client → fill the form.',J('ravi','add-asset')],
+  ['Ravi gives the new user a login','People & leavers → open the user → Give login access.',J('ravi','people')],
+  ['Lakshmi (ISO) approves','Final approval; the access goes live until the end date.',J('lakshmi','approvals','Open','','atab=wait')],
+  ['The new user reveals it','Pick the new user in "Viewing as" → My access → Reveal.',J('suresh','people')]];
  return `<div class="guide"><div class="ph"><div><span class="demo-tag" style="color:var(--fg-3)">Prototype guide · not part of the Vault</span><h1>Asset Vault: every login and every screen</h1><p class="sub">Sample data only. Each button below signs in as that person and opens the screen, so you see exactly what their login shows. Use "Reset demo" in the yellow bar to start again.</p></div></div>
  <h2 class="h3">1 · Five logins</h2>
  <div class="rgrid">${ROLES_GUIDE.map(g=>`<article class="rcard"><span class="lbl">${ROLE_LABEL[g.r]}</span><h3>${g.t}</h3><p class="who-l">${esc(g.who)}. Sample: ${esc(name(g.p))}${g.alt?' or '+esc(name(g.alt))+' (developer)':''}.</p>
@@ -1068,9 +1160,11 @@ function guideView(){
   <button class="btn pri" data-act="jump" data-p="${g.p}" data-h="dashboard">Open as ${esc(name(g.p))}</button></article>`).join('')}</div>
  <h2 class="h3">2 · Who can do what</h2>
  <section class="card flush"><div class="tw"><table class="mx"><thead><tr><th>Screen / action</th>${ROLES_GUIDE.map(g=>`<th>${ROLE_LABEL[g.r]}</th>`).join('')}</tr></thead><tbody>${MATRIX.map(([s,c])=>`<tr><td>${esc(s)}</td>${c.map(v=>`<td class="${v==='✓'?'yes':v==='—'?'muted':''}">${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>
- <h2 class="h3">3 · Walk-through for the approval meeting (8 steps)</h2>
+ <h2 class="h3">3 · Setting up the Vault from scratch (${setup.length} steps)</h2>
+ <section class="card"><p class="hint">Do these in order without pressing Reset demo or reloading the page: the prototype keeps its data only until the page reloads.</p><ol class="story">${setup.map(([t,s,b])=>`<li><span><b>${esc(t)}</b><small>${esc(s)}</small></span>${b}</li>`).join('')}</ol></section>
+ <h2 class="h3">4 · Walk-through for the approval meeting (${story.length} steps)</h2>
  <section class="card"><ol class="story">${story.map(([t,s,b])=>`<li><span><b>${esc(t)}</b><small>${esc(s)}</small></span>${b}</li>`).join('')}</ol></section>
- <h2 class="h3">4 · Every screen (${screens.length})</h2>
+ <h2 class="h3">5 · Every screen (${screens.length})</h2>
  <section class="card flush"><div class="tw"><table><thead><tr><th>#</th><th>Screen</th><th>What it shows</th><th class="r"></th></tr></thead><tbody>${screens.map(([t,s,b],i)=>`<tr><td class="muted">${i+1}</td><td><b>${esc(t)}</b></td><td>${esc(s)}</td><td class="r">${b}</td></tr>`).join('')}</tbody></table></div></section></div>`;}
 
 /* ---------- shell ---------- */
@@ -1090,6 +1184,29 @@ function closeTimer(){if(S.timer){clearInterval(S.timer);S.timer=null;}}
 function closeModal(){closeTimer();document.getElementById('modal').innerHTML='';}
 function formErr(f,m){let e=f.querySelector('.err');if(!e){e=document.createElement('p');e.className='err';f.prepend(e);}e.textContent=m;}
 const val=(f,id)=>{const el=f.querySelector('#'+id);return el?el.value.trim():'';};
+function userForm(id){const p=id?P(id):{name:'',title:'',teams:[],email:'',github:'',until:''};const r=id?role(id):'member';
+ const sc=p.scope||{clients:'all',logimax:true,cats:'all'};const myC=id?S.committees.filter(c=>c.members.includes(id)).map(c=>c.id):[];
+ const sh=v=>v.split(',').includes(r)?'':'hidden';
+ const ck=(nm,v,on,l)=>`<label class="ck" for="${nm}-${v}"><input type="checkbox" id="${nm}-${v}" name="${nm}" value="${v}" ${on?'checked':''}> ${esc(l)}</label>`;
+ return `<h2>${id?'Edit '+esc(p.name):'Add user'}</h2><p class="sub">${id?'Changes are written to the audit log.':'Vault users are separate from PM and TS. A new user sees nothing until a custodian gives them a login and ISO approves it.'}</p>
+ <form class="form" data-form="user" data-id="${id||''}"><div class="fgrid">
+  <label class="fld" for="u-name"><span>Full name *</span><input class="in" id="u-name" value="${esc(p.name)}" autocomplete="off"></label>
+  <label class="fld" for="u-id"><span>Username *</span><input class="in" id="u-id" value="${esc(id||'')}" ${id?'disabled':''} placeholder="e.g. anand.k" autocomplete="off"></label>
+  <label class="fld" for="u-email"><span>Company email *</span><input class="in" id="u-email" type="email" value="${esc(p.email||'')}" autocomplete="off"></label>
+  <label class="fld" for="u-title"><span>Designation</span><input class="in" id="u-title" value="${esc(p.title)}"></label>
+  <label class="fld" for="u-role"><span>Role *</span><select class="in" id="u-role" data-change="urole">${Object.keys(ROLE_LABEL).map(k=>`<option value="${k}" ${k===r?'selected':''}>${ROLE_LABEL[k]}</option>`).join('')}</select></label>
+  <label class="fld" for="u-until"><span>Account ends on (optional)</span><input class="in" id="u-until" type="date" value="${esc(p.until||'')}" min="${addDays(1)}"></label></div>
+ <p class="hint" id="u-rolehint">${ROLE_HINT[r]}</p>
+ <fieldset class="fs" data-for="member" ${sh('member')}><legend>Teams</legend><div class="ckrow">${S.teams.map(t=>ck('u-team',t.id,(p.teams||[]).includes(t.id),t.name)).join('')}</div><p class="hint">A template can give a team default access to one login, for example Support → Support login. Each grant still goes to ISO.</p></fieldset>
+ <fieldset class="fs" data-for="custodian" ${sh('custodian')}><legend>Committees *</legend><div class="ckrow">${S.committees.map(c=>ck('u-com',c.id,myC.includes(c.id),c.name)).join('')}</div><p class="hint">Record the signed NDA in Masters → Committees.</p></fieldset>
+ <fieldset class="fs" data-for="member,custodian" ${sh('member,custodian')}><legend>Scope: what may be given to this person</legend>
+  <div class="ckrow">${ck('u-lmx','1',sc.logimax,'Logimax assets')}${ck('u-allc','1',sc.clients==='all','All clients')}</div>
+  <div class="ckrow">${clientIds().map(c=>ck('u-cl',c,sc.clients!=='all'&&sc.clients.includes(c),S.clients[c])).join('')}</div>
+  <div class="ckrow">${ck('u-allk','1',sc.cats==='all','All categories')}${S.tpl.filter(t=>t.active).map(t=>ck('u-cat',t.id,sc.cats!=='all'&&sc.cats.includes(t.id),t.name)).join('')}</div>
+  <p class="hint">Tick "All clients", or pick clients. Scope is a limit, not access: a custodian still gives each login and ISO approves it. Logins outside the scope can't be given.</p></fieldset>
+ <label class="fld" for="u-gh" data-for="member,custodian" ${sh('member,custodian')}><span>GitHub username (company account, optional)</span><input class="in" id="u-gh" value="${esc(p.github||'')}"></label>
+ ${id?'':'<p class="note acc">An invite goes to the company email. At first sign-in the person sets a Vault password and must set up 2FA with an authenticator app. 2FA can\'t be skipped.</p>'}
+ <div class="mf"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn pri">${id?'Save changes':'Create user and send invite'}</button></div></form>`;}
 
 /* ---------- actions ---------- */
 const ACT={
@@ -1113,8 +1230,34 @@ const ACT={
   <label class="fld" for="why"><span>Reason</span><textarea class="in ta" id="why" placeholder="What you need it for"></textarea></label>
   <p class="hint">Goes to ${esc(committeeOf(a).name)}${l.priv?' (2 custodians, privileged login)':''}, then the ISO manager.</p>
   <div class="mf"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn pri">Send request</button></div></form>`);},
+ adduser:()=>openModal(userForm(null)),
+ edituser:d=>openModal(userForm(d.u)),
+ firstlogin:d=>{closeModal();S.me=d.u;S.loggedIn=false;S.lstep=1;go('login');toast('Sign in as '+name(d.u)+' with any password.');},
+ giveaccess:d=>{const u=d.u,opts=[];S.assets.filter(a=>isCust(S.me,a)&&inScope(u,a)).forEach(a=>a.logins.forEach(l=>{if(!l.holders.some(h=>h.u===u)&&!pendingReq(u,l))opts.push([a,l]);}));
+  openModal(`<h2>Give login access</h2><p class="sub">To ${esc(name(u))}. Only logins of your committees' assets that are inside ${esc(name(u))}'s scope are listed.</p>${opts.length?`<form class="form" data-form="grantp" data-u="${u}">
+  <label class="fld" for="gl"><span>Asset · login</span><select class="in" id="gl">${opts.map(([a,l])=>`<option value="${a.id}|${l.id}">${esc(assetTitle(a))} · ${esc(loginLabel(l))}${l.priv?' (privileged)':''}</option>`).join('')}</select></label>
+  <label class="fld" for="until"><span>Until</span><input type="date" class="in" id="until" value="${addDays(90)}" min="${addDays(1)}"></label>
+  <label class="fld" for="why"><span>Reason</span><input class="in" id="why" placeholder="e.g. Joined Support for this client"></label>
+  <p class="hint">Your browser prepares the key and the server holds it. Access goes live after ISO approves. A privileged login needs a second custodian first.</p>
+  <div class="mf"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn pri">Send for approval</button></div></form>`:empty('Nothing to give: every login in scope is already held or requested.')+'<div class="mf"><button class="btn" data-act="close">Close</button></div>'}`);},
+ impopen:()=>openModal(`<h2>Import clients</h2><p class="sub">A CSV file with three columns: client_code (the PM client code), client_name, status (Active or Inactive). Export it from PM's client list, or fill in the template.</p>
+  <form class="form" data-form="impfile"><label class="fld" for="impf"><span>File (.csv)</span><input class="in" id="impf" type="file" accept=".csv,text/csv"></label>
+  <label class="fld" for="impt"><span>Or paste the rows</span><textarea class="in ta mono" id="impt" rows="7" placeholder="client_code,client_name,status"></textarea></label>
+  <div class="acts"><button type="button" class="btn sm" data-act="impsample">Fill in sample rows</button><span class="hint">Excel file? Save it as CSV. The real Vault will also take .xlsx.</span></div>
+  <div class="mf"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn pri">Check the file</button></div></form>`),
+ impsample:()=>{const t=document.getElementById('impt');if(t)t.value=['client_code,client_name,status','LMX-C001,Aurum Jewellers,Active','LMX-C002,Kanak Gold Pvt Ltd,Active','LMX-C003,Navratna Retail,Inactive','LMX-C005,Sri Lakshmi Jewellery,Active','LMX-C006,"Thangam Gold House, Madurai",Active','LMX-C005,Sri Lakshmi Jewellery,Active',',Ruby Jewels,Active','LMX-C099,Aurum Jewellers,Active'].join('\n');},
+ impcsv:()=>{const b=new Blob(['client_code,client_name,status\r\nLMX-C010,Example Jewellers,Active\r\n'],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='vault-clients-template.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Template downloaded.');},
+ impgo:()=>{const imp=S.imp;if(!imp)return;let added=0,updated=0,same=0,errors=0;
+  imp.rows.forEach(r=>{if(r.err){errors++;return;}if(r.act==='same'){same++;return;}
+   if(r.act==='new'){let id;do{id='c'+uid();}while(S.clients[id]);S.clients[id]=r.name;S.cmeta[id]={code:r.code,status:r.status,updated:TODAY,src:'Import'};added++;}
+   else{S.clients[r.id]=r.name;Object.assign(S.cmeta[r.id],{status:r.status,updated:TODAY,src:'Import'});updated++;}});
+  S.imports.unshift({at:nowStr(),by:name(S.me),file:imp.file,added,updated,same,errors});
+  addAudit('Clients imported',imp.file,`${added} new, ${updated} updated, ${errors} skipped`);S.imp=null;
+  toast(`${added} new, ${updated} updated.${errors?` ${errors} skipped: fix them in the file and import again.`:''}`);render();},
+ impcancel:()=>{S.imp=null;render();},
+ clientassets:d=>{S.f={q:'',owner:'client',client:d.c,cat:''};go('assets');},
  manage:d=>{const a=asset(d.asset),l=getLogin(a,d.login);
-  const cands=Object.keys(S.people).filter(k=>S.people[k].active&&!isCust(k,a)&&!l.holders.some(h=>h.u===k)&&!['lakshmi','suresh','mohan'].includes(k));
+  const cands=Object.keys(S.people).filter(k=>S.people[k].active&&!isCust(k,a)&&!l.holders.some(h=>h.u===k)&&['member','custodian'].includes(role(k))&&inScope(k,a));
   openModal(`<h2>Who can reveal ${esc(loginLabel(l))}</h2><p class="sub">${esc(assetTitle(a))}. Members of ${esc(committeeOf(a).name)} always can.</p>
   ${l.holders.length?`<div class="tw"><table><thead><tr><th>Person</th><th>Until</th><th>Approved by</th><th></th></tr></thead><tbody>${l.holders.map(h=>`<tr><td>${esc(name(h.u))}</td><td>${fmt(h.until)}</td><td>${esc(name(h.by))} · ISO ${esc(name(h.iso))}</td><td class="r">${h.removing?chip('Removal with ISO','warn'):`<button class="btn sm dng" data-act="revoke" data-asset="${a.id}" data-login="${l.id}" data-u="${h.u}">Remove</button>`}</td></tr>`).join('')}</tbody></table></div>`:empty('Only custodians so far.')}
   <h3 class="h3">Give access</h3><form class="form row" data-form="grant" data-asset="${a.id}" data-login="${l.id}">
@@ -1187,7 +1330,7 @@ const ACT={
   if(d.x==='reveal')setTimeout(()=>ACT.reveal({asset:'a1',login:'l2'}),200);
   else toast('Viewing as '+name(S.me)+' · '+ROLE_LABEL[role()]);},
  jumpset:d=>{d.set.split(';').forEach(kv=>{const p=kv.split('=');S[p[0]]=p[1];});go('masters');},
- addof:d=>{const t=tplById(d.t);S.draft=Object.assign({owner:t.owner==='logimax'?'logimax':'client',client:'cA',name:''},emptyDraft(t));go('add-asset');},
+ addof:d=>{const t=tplById(d.t);S.draft=Object.assign({owner:t.owner==='logimax'?'logimax':'client',client:clientIds()[0],name:''},emptyDraft(t));go('add-asset');},
  mvc:d=>{const t=tplById(S.btpl),all=colOptions(t);const cols=t.screen.cols.filter(k=>all.includes(k));const i=+d.i,j=i+(+d.d);if(j<0||j>=cols.length)return;const x=cols[i];cols[i]=cols[j];cols[j]=x;t.screen.cols=cols;render();},
  savescreen:()=>{const t=tplById(S.btpl);addAudit('Category screen changed',t.name,'Columns, filters, menu');toast(`${t.screen.label} screen saved. The menu and page update for everyone.`);render();},
  rvkeep:d=>{S.review.marks[d.k]={keep:true,by:S.me,at:TODAY};addAudit('Access review: kept',d.k,'');toast('Marked as still needed.');render();},
@@ -1232,7 +1375,43 @@ function saveAsset(){const d=S.draft,t=tplById(d.tpl),err=document.getElementByI
  S.draft=null;go('asset-'+a.id);}
 
 const FORMS={
- login:f=>{const u=val(f,'un').toLowerCase();if(PERSONAS[u])S.me=u;S.lstep=2;render();},
+ login:f=>{const u=val(f,'un').toLowerCase(),p=S.people[u];if(!p||!p.active)return formErr(f,'Wrong username or password.');S.me=u;S.lstep=p.status==='invited'?'setup':2;render();},
+ setup:f=>{const a=f.querySelector('#np').value,b=f.querySelector('#np2').value;
+  if(a.length<12)return formErr(f,'Use at least 12 characters.');if(a!==b)return formErr(f,'The two passwords are different.');
+  if(a.toLowerCase().includes(S.me))return formErr(f,"Don't put your username in the password.");
+  if(!/^\d{6}$/.test(val(f,'otp')))return formErr(f,'Enter the 6-digit code from your authenticator app.');
+  const p=P(S.me);p.status='active';p.mfaOn=TODAY;S.loggedIn=true;S.lstep=1;addAudit('First sign-in: password and 2FA set up',p.name,'');
+  go('dashboard');toast('Setup done. You see only what a custodian has given you.');},
+ user:f=>{const id=f.dataset.id,isNew=!id,nm=val(f,'u-name'),un=isNew?val(f,'u-id').toLowerCase():id,em=val(f,'u-email'),r=val(f,'u-role');
+  const checked=n=>[...f.querySelectorAll(`input[name="${n}"]:checked`)].map(x=>x.value);const on=n=>!!f.querySelector(`input[name="${n}"]:checked`);
+  if(!nm)return formErr(f,'Enter the full name.');
+  if(isNew&&!/^[a-z][a-z0-9._-]{2,29}$/.test(un))return formErr(f,'Username: 3 to 30 characters (small letters, numbers, dot, dash, underscore), starting with a letter.');
+  if(isNew&&S.people[un])return formErr(f,'That username is already taken.');
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return formErr(f,'Enter a valid company email.');
+  if(Object.keys(S.people).some(k=>k!==un&&(S.people[k].email||'').toLowerCase()===em.toLowerCase()))return formErr(f,'Another user already has this email.');
+  const coms=r==='custodian'?checked('u-com'):[];
+  if(r==='custodian'&&!coms.length)return formErr(f,'Pick at least one committee.');
+  for(const c of S.committees)if(c.members.includes(un)&&!coms.includes(c.id)&&c.members.length<=2)return formErr(f,`${c.name} needs at least 2 members. Add someone else to it first.`);
+  const scoped=r==='member'||r==='custodian';
+  const scope=scoped?{logimax:on('u-lmx'),clients:on('u-allc')?'all':checked('u-cl'),cats:on('u-allk')?'all':checked('u-cat')}:null;
+  if(scope&&!scope.logimax&&scope.clients!=='all'&&!scope.clients.length)return formErr(f,'Scope: tick Logimax assets, All clients, or at least one client.');
+  if(scope&&scope.cats!=='all'&&!scope.cats.length)return formErr(f,'Scope: tick All categories, or at least one category.');
+  const before=isNew?'':ROLE_LABEL[role(un)];
+  const p=isNew?{active:true,status:'invited',created:true,invitedOn:TODAY}:S.people[un];
+  Object.assign(p,{name:nm,email:em,title:val(f,'u-title')||ROLE_LABEL[r],role:r,teams:r==='member'?checked('u-team'):[],github:scoped?val(f,'u-gh'):'',scope,until:val(f,'u-until')});
+  S.people[un]=p;
+  S.committees.forEach(c=>{const has=c.members.includes(un),want=coms.includes(c.id);if(want&&!has)c.members.push(un);if(!want&&has)c.members=c.members.filter(m=>m!==un);});
+  addAudit(isNew?'User created':'User changed',nm,isNew?ROLE_LABEL[r]:before!==ROLE_LABEL[r]?before+' → '+ROLE_LABEL[r]:'Details or scope');
+  closeModal();toast(isNew?`${nm} created. Invite sent; password and 2FA are set at first sign-in.`:'Saved.');go('person-'+un);},
+ grantp:f=>{const [aid,lid]=val(f,'gl').split('|'),until=val(f,'until'),why=val(f,'why')||'Given by custodian';if(!until||daysTo(until)<1)return formErr(f,'Pick an end date after today.');
+  const a=asset(aid),l=getLogin(a,lid),who=f.dataset.u;
+  S.approvals.unshift({id:uid(),kind:'access',who,by:S.me,asset:a.id,login:l.id,until,reason:why,stage:l.priv?'custodian2':'iso',approvals:[{u:S.me,at:TODAY,stage:'custodian'}],priv:l.priv,created:TODAY});
+  addAudit('Access given (waiting for approval)',name(who)+' → '+assetTitle(a)+' · '+loginLabel(l),why);
+  closeModal();toast(l.priv?'Sent to a second custodian, then ISO.':'Key prepared and held. Sent to the ISO manager.');render();},
+ impfile:f=>{const fi=f.querySelector('#impf').files[0],txt=f.querySelector('#impt').value;
+  const next=(text,fname)=>{const r=parseClients(text);if(r.err)return formErr(f,r.err);S.imp={file:fname,rows:r.rows};S.mtab='clients';closeModal();render();};
+  if(fi){if(fi.size>2e6)return formErr(f,'The file is over 2 MB.');const rd=new FileReader();rd.onload=()=>next(String(rd.result),fi.name);rd.onerror=()=>formErr(f,'The file could not be read.');rd.readAsText(fi);}
+  else if(txt.trim())next(txt,'pasted rows');else formErr(f,'Choose a CSV file or paste the rows.');},
  otp:f=>{if(!/^\d{6}$/.test(val(f,'otp')))return formErr(f,'Enter the 6-digit code from your authenticator app.');
   S.loggedIn=true;S.lstep=1;if(!S.onVpn)addAudit('Signed in outside VPN',name(S.me),'Exception list');go('dashboard');},
  reveal:f=>{if(!/^\d{6}$/.test(val(f,'otp')))return formErr(f,'Enter the 6-digit code from your authenticator app.');
@@ -1261,7 +1440,11 @@ const FORMS={
  addopt:f=>{const k=f.dataset.k,v=val(f,'op-'+k);if(!v)return;S.opts[k].push(v);render();}
 };
 const CHANGE={
- persona:el=>{S.me=el.value;S.draft=null;closeModal();if(!allowed(route().name))go('dashboard');else render();toast('Viewing as '+name(S.me)+' · '+ROLE_LABEL[role()]);},
+ persona:el=>{S.me=el.value;S.draft=null;closeModal();
+  if(P(S.me).status==='invited'){S.loggedIn=false;S.lstep=1;go('login');toast(name(S.me)+' has not set up a password and 2FA yet. First sign-in starts.');return;}
+  const wasOut=!S.loggedIn;S.loggedIn=true;S.lstep=1;
+  if(wasOut||!allowed(route().name))go('dashboard');else render();toast('Viewing as '+name(S.me)+' · '+ROLE_LABEL[role()]);},
+ urole:el=>{const f=el.closest('form');f.querySelectorAll('[data-for]').forEach(x=>x.hidden=!x.dataset.for.split(',').includes(el.value));f.querySelector('#u-rolehint').textContent=ROLE_HINT[el.value];},
  vpn:el=>{S.onVpn=el.checked;render();},
  fo:el=>{S.f.owner=el.value;render();},fc:el=>{S.f.client=el.value;render();},fk:el=>{S.f.cat=el.value;render();},
  rc:el=>{S.rc=el.value;render();},
